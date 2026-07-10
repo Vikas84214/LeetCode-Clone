@@ -1,0 +1,14 @@
+
+Action: file_editor create /app/leetcode-clone/backend/.gitignore --file-text "HELP.md
+target/
+!.mvn/wrapper/maven-wrapper.jar
+!**/src/main/**/target/
+!**/src/test/**/target/
+
+.idea
+*.iws
+*.iml
+*.ipr
+.vscode/
+"
+Observation: Create successful: /app/leetcode-clone/backend/.gitignore

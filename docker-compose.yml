@@ -1,0 +1,103 @@
+Now the docker-compose with Judge0 setup:
+Action: file_editor create /app/leetcode-clone/docker-compose.yml --file-text "version: \"3.8\"
+
+# ============================================================
+# CodeArena (LeetCode Clone)
+# Spring Boot + React + PostgreSQL + Judge0
+# ------------------------------------------------------------
+# Start everything:      docker-compose up --build
+# Frontend:              http://localhost:3000
+# Backend:               http://localhost:8080
+# Judge0 (internal):     http://localhost:2358
+# ============================================================
+
+services:
+
+  # ---------- App database (Spring Boot) ----------
+  app-db:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: leetclone
+      POSTGRES_USER: leetclone
+      POSTGRES_PASSWORD: leetclone123
+    volumes:
+      - app_db_data:/var/lib/postgresql/data
+    ports:
+      - \"5432:5432\"
+
+  # ---------- Judge0 stack ----------
+  judge0-db:
+    image: postgres:13
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: judge0
+      POSTGRES_USER: judge0
+      POSTGRES_PASSWORD: judge0pass
+    volumes:
+      - judge0_db_data:/var/lib/postgresql/data
+
+  judge0-redis:
+    image: redis:7-alpine
+    restart: unless-stopped
+    command: >
+      --requirepass judge0redispass
+
+  judge0-server:
+    image: judge0/judge0:1.13.1
+    restart: unless-stopped
+    depends_on:
+      - judge0-db
+      - judge0-redis
+    ports:
+      - \"2358:2358\"
+    privileged: true
+    env_file:
+      - ./judge0-config/judge0.conf
+
+  judge0-workers:
+    image: judge0/judge0:1.13.1
+    command: [\"./scripts/workers\"]
+    restart: unless-stopped
+    depends_on:
+      - judge0-server
+    privileged: true
+    env_file:
+      - ./judge0-config/judge0.conf
+
+  # ---------- Backend (Spring Boot) ----------
+  backend:
+    build: ./backend
+    restart: unless-stopped
+    depends_on:
+      - app-db
+      - judge0-server
+    environment:
+      DATABASE_URL: jdbc:postgresql://app-db:5432/leetclone
+      DATABASE_USER: leetclone
+      DATABASE_PASSWORD: leetclone123
+      JWT_SECRET: ${JWT_SECRET:-superSecretJwtKeyChangeMeChangeMeChangeMeChangeMe}
+      JUDGE0_URL: http://judge0-server:2358
+      OPENAI_API_KEY: ${OPENAI_API_KEY:-}
+      OPENAI_MODEL: ${OPENAI_MODEL:-gpt-4o-mini}
+      CORS_ALLOWED_ORIGINS: http://localhost:3000
+    ports:
+      - \"8080:8080\"
+
+  # ---------- Frontend (React + nginx) ----------
+  frontend:
+    build:
+      context: ./frontend
+      args:
+        REACT_APP_API_URL: http://localhost:8080
+    restart: unless-stopped
+    depends_on:
+      - backend
+    ports:
+      - \"3000:80\"
+
+volumes:
+  app_db_data:
+  judge0_db_data:
+"
+Observation: Create successful: /app/leetcode-clone/docker-compose.yml

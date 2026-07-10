@@ -1,0 +1,11 @@
+
+Action: file_editor create /app/leetcode-clone/.gitignore --file-text ".env
+node_modules/
+target/
+build/
+*.log
+.DS_Store
+.vscode/
+.idea/
+"
+Observation: Create successful: /app/leetcode-clone/.gitignore
